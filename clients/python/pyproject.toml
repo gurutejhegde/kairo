@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "voice-platform-client"
+version = "0.1.0"
+description = "Reusable Python SDK for connecting AI agents to the Local Voice Intelligence Platform"
+requires-python = ">=3.10"
+dependencies = [
+    "httpx>=0.27.0",
+    "websockets>=13.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["voice_platform_client"]

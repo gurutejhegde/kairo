@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+models/
+data/
+*.wav
+!tests/fixtures/*.wav
+dist/
+clients/js/node_modules/
+clients/js/dist/
+.ruff_cache/

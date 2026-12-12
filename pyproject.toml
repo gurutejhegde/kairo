@@ -1,0 +1,67 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "voice-platform"
+version = "0.1.0"
+description = "Local-first, modular real-time voice intelligence platform for AI agents (English, Hindi & Hinglish)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "MIT" }
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "websockets>=14.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.6.0",
+    "pyyaml>=6.0.2",
+    "python-multipart>=0.0.17",
+    "httpx>=0.28.0",
+    "numpy>=1.26.4,<2.3.0",
+    "scipy>=1.14.0",
+    "soundfile>=0.12.1",
+    "psutil>=6.1.0",
+    "huggingface-hub>=0.26.0",
+    "onnxruntime>=1.20.0",
+    "faster-whisper>=1.1.0",
+    "sherpa-onnx>=1.10.35",
+    "kokoro-onnx>=0.4.0",
+    "torch>=2.5.0",
+    "pocket-tts>=1.0.0",
+    "sounddevice>=0.5.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.8.0",
+]
+
+[project.scripts]
+voice-platform = "voice_platform.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/voice_platform"]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchaudio = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+ignore = ["B008", "BLE001"]

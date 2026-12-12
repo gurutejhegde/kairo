@@ -1,0 +1,168 @@
+{
+  "hardware": {
+    "platform": "Linux-7.3.8-300.fc45.x86_64-x86_64-with-glibc2.44",
+    "cpu_count_logical": 16,
+    "cpu_count_physical": 12,
+    "ram_total_gb": 15.24
+  },
+  "backends": {
+    "denoiser": "gtcrn-onnx",
+    "vad": "silero-onnx-v5",
+    "smart_turn": "smart-turn-v3-onnx"
+  },
+  "tts": [
+    {
+      "engine": "kokoro-82m-onnx",
+      "voice": "hinglish_warm_female",
+      "case": "en_conversational",
+      "load_ms": 733.8,
+      "ttfa_ms": 328.1,
+      "total_ms": 1562.6,
+      "audio_duration_s": 6.08,
+      "rtf": 0.257
+    },
+    {
+      "engine": "kokoro-82m-onnx",
+      "voice": "hinglish_warm_female",
+      "case": "hi_devanagari",
+      "load_ms": 733.8,
+      "ttfa_ms": 352.0,
+      "total_ms": 1475.9,
+      "audio_duration_s": 5.53,
+      "rtf": 0.2671
+    },
+    {
+      "engine": "kokoro-82m-onnx",
+      "voice": "hinglish_warm_female",
+      "case": "hinglish_mixed",
+      "load_ms": 733.8,
+      "ttfa_ms": 354.1,
+      "total_ms": 2958.1,
+      "audio_duration_s": 8.41,
+      "rtf": 0.3519
+    },
+    {
+      "engine": "kokoro-82m-onnx",
+      "voice": "hinglish_warm_female",
+      "case": "hinglish_roman",
+      "load_ms": 733.8,
+      "ttfa_ms": 368.6,
+      "total_ms": 2599.6,
+      "audio_duration_s": 7.42,
+      "rtf": 0.3502
+    },
+    {
+      "engine": "pocket-tts",
+      "voice": "pocket_alba_en",
+      "case": "en_conversational",
+      "load_ms": 3068.0,
+      "ttfa_ms": 62.0,
+      "total_ms": 691.0,
+      "audio_duration_s": 4.96,
+      "rtf": 0.1393
+    }
+  ],
+  "vad_and_turn": {
+    "denoiser_ms": 210.95,
+    "denoiser_rtf": 0.0347,
+    "silero_vad_avg_frame_ms": 0.084,
+    "smart_turn_ms": 87.09,
+    "smart_turn_prob": 0.9759,
+    "smart_turn_complete": true
+  },
+  "stt": [
+    {
+      "profile": "hinglish-swift",
+      "case": "en_conversational",
+      "load_ms": 167.4,
+      "audio_duration_s": 6.08,
+      "inference_ms": 647.85,
+      "rtf": 0.1066,
+      "detected_language": "en",
+      "transcript": "Good morning, could you summarize my schedule for tomorrow afternoon and check if 3 30 is free.",
+      "wer_vs_tts_input": 0.235
+    },
+    {
+      "profile": "hinglish-swift",
+      "case": "hi_devanagari",
+      "load_ms": 167.4,
+      "audio_duration_s": 5.525,
+      "inference_ms": 684.44,
+      "rtf": 0.1239,
+      "detected_language": "en",
+      "transcript": "Namaste, aaj ka mausam kaaphi achchha hai. Kya ham shaam paanch baje meeting rakh sakte hain?",
+      "wer_vs_tts_input": 1.0
+    },
+    {
+      "profile": "hinglish-swift",
+      "case": "hinglish_mixed",
+      "load_ms": 167.4,
+      "audio_duration_s": 8.405,
+      "inference_ms": 702.1,
+      "rtf": 0.0835,
+      "detected_language": "en",
+      "transcript": "Yaar aaj ki mering, chaar baje, shift kar dete hain because server deployment. Abhi complete nahin hua hai.",
+      "wer_vs_tts_input": 0.722
+    },
+    {
+      "profile": "hinglish-swift",
+      "case": "hinglish_roman",
+      "load_ms": 167.4,
+      "audio_duration_s": 7.424,
+      "inference_ms": 637.01,
+      "rtf": 0.0858,
+      "detected_language": "en",
+      "transcript": "Hey, can you check? Mera calendar for Friday. Subah 10 m ko ek call schedule karni hai.",
+      "wer_vs_tts_input": 0.235
+    },
+    {
+      "profile": "hinglish-balanced",
+      "case": "en_conversational",
+      "load_ms": 510.2,
+      "audio_duration_s": 6.08,
+      "inference_ms": 1780.76,
+      "rtf": 0.2929,
+      "detected_language": "en",
+      "transcript": "Good morning! Could you summarize my schedule for tomorrow afternoon and check if 330 is free?",
+      "wer_vs_tts_input": 0.118
+    },
+    {
+      "profile": "hinglish-balanced",
+      "case": "hi_devanagari",
+      "load_ms": 510.2,
+      "audio_duration_s": 5.525,
+      "inference_ms": 2325.95,
+      "rtf": 0.421,
+      "detected_language": "hi",
+      "transcript": "नमस्टे, आजका मुसम कापी अच्छा है, क्या हम शाम पाज भजी मीटिंग रक सकते है?",
+      "wer_vs_tts_input": 0.562
+    },
+    {
+      "profile": "hinglish-balanced",
+      "case": "hinglish_mixed",
+      "load_ms": 510.2,
+      "audio_duration_s": 8.405,
+      "inference_ms": 2358.35,
+      "rtf": 0.2806,
+      "detected_language": "hi",
+      "transcript": "यार आजकी मीरिंग चार भजे शिव्द कर देटे है, because server deployment अभी खम्प्लीत नहीं हुए है.",
+      "wer_vs_tts_input": 0.611
+    },
+    {
+      "profile": "hinglish-balanced",
+      "case": "hinglish_roman",
+      "load_ms": 510.2,
+      "audio_duration_s": 7.424,
+      "inference_ms": 2087.26,
+      "rtf": 0.2811,
+      "detected_language": "en",
+      "transcript": "Hey, can you check my calendar for Friday? Subah 10 M, Ko Aik. Call schedule, Karni hai.",
+      "wer_vs_tts_input": 0.294
+    }
+  ],
+  "memory": {
+    "rss_start_mb": 160.2,
+    "rss_after_models_mb": 2361.2,
+    "rss_delta_mb": 2201.1
+  }
+}

@@ -1,0 +1,99 @@
+# Default configuration for Voice Platform (v1)
+# Tuned for ASUS Vivobook K5504VA (Intel Core i5-13500H, 16 threads, 15 GiB RAM, Fedora Linux)
+
+service:
+  host: "127.0.0.1"
+  port: 8765
+  api_version: "v1"
+  log_level: "INFO"
+  log_format: "console" # "console" or "json"
+  cors_origins:
+    - "http://localhost:*"
+    - "http://127.0.0.1:*"
+    - "null" # Allow local file:// demo web client
+
+models:
+  models_dir: "models"
+  voices_registry: "config/voices.json"
+  cloned_voices_dir: "data/cloned_voices"
+
+audio:
+  input_sample_rate: 16000
+  output_sample_rate: 24000
+  frame_ms: 32 # 512 samples @ 16kHz (required by Silero VAD)
+  denoiser:
+    enabled: true
+    model_path: "models/gtcrn/gtcrn_simple.onnx"
+    num_threads: 2
+  echo_guard:
+    enabled: true
+    ducking_attenuation: 0.35
+    post_tts_grace_ms: 180
+
+vad:
+  silero:
+    model_path: "models/vad/silero_vad.onnx"
+    speech_threshold: 0.50
+    barge_in_threshold: 0.68
+    barge_in_min_speech_ms: 160
+    min_speech_ms: 180
+    min_silence_ms: 340
+    pre_speech_pad_ms: 200
+  smart_turn:
+    enabled: true
+    model_path: "models/smart_turn/smart-turn-v3.2-cpu.onnx"
+    complete_threshold: 0.55
+    soft_wait_ms: 420
+    max_incomplete_wait_ms: 1550
+    num_threads: 2
+
+stt:
+  default_profile: "hinglish-balanced"
+  cpu_threads: 4 # Matches the 4 P-cores on Intel i5-13500H (1.8x faster than 6 threads across E-cores)
+  beam_size_partial: 1
+  beam_size_final: 3
+  streaming_partial_interval_ms: 420
+  profiles:
+    hinglish-swift:
+      engine: "faster-whisper"
+      model_id: "MSpider3/whisper-hindi2hinglish-swift-ct2"
+      local_dir: "models/stt/whisper-hindi2hinglish-swift-ct2"
+      compute_type: "int8"
+      default_language: "en"
+      initial_prompt: "Hinglish conversation mixing English and Hindi naturally, e.g., yaar aaj meeting 3 baje shift kar dein?"
+    hinglish-balanced:
+      engine: "faster-whisper"
+      model_id: "small"
+      local_dir: "models/stt/faster-whisper-small"
+      compute_type: "int8"
+      default_language: null # auto-detect en / hi
+      initial_prompt: "Natural conversation in English, Hindi, and Hinglish. Use Roman script for English words and natural Hindi or Hinglish."
+    multilingual-accurate:
+      engine: "faster-whisper"
+      model_id: "deepdml/faster-whisper-large-v3-turbo-ct2"
+      local_dir: "models/stt/faster-whisper-large-v3-turbo-ct2"
+      compute_type: "int8"
+      default_language: null
+      initial_prompt: "Conversational English, Hindi, and Hinglish code-switching."
+
+tts:
+  default_voice: "hinglish_warm_female"
+  streaming_chunk_chars: 140
+  kokoro:
+    enabled: true
+    model_path: "models/tts/kokoro/kokoro-v1.0.onnx"
+    voices_path: "models/tts/kokoro/voices-v1.0.bin"
+    default_en_voice: "af_heart"
+    default_hi_voice: "hf_alpha"
+    speed: 1.02
+  pocket_tts:
+    enabled: true
+    language: "english"
+    sampler_decode_steps: 1
+    quantize: true
+    require_consent_for_cloning: true
+
+limits:
+  max_audio_seconds: 120
+  max_tts_chars: 4000
+  max_concurrent_sessions: 8

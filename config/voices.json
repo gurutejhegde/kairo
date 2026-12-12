@@ -1,0 +1,95 @@
+{
+  "voices": [
+    {
+      "id": "hinglish_warm_female",
+      "name": "Aanya (Hinglish Warm Female)",
+      "engine": "kokoro",
+      "languages": ["en", "hi", "hinglish"],
+      "gender": "female",
+      "description": "Warm, expressive bilingual female persona blending Kokoro English (af_heart) and Hindi (hf_alpha) for consistent Hinglish voice identity.",
+      "license": "Apache-2.0",
+      "sample_rate": 24000,
+      "kokoro_en_voice": "af_heart",
+      "kokoro_hi_voice": "hf_alpha",
+      "kokoro_blend": {"af_heart": 0.72, "hf_alpha": 0.28},
+      "default_speed": 1.02
+    },
+    {
+      "id": "hinglish_calm_male",
+      "name": "Kabir (Hinglish Calm Male)",
+      "engine": "kokoro",
+      "languages": ["en", "hi", "hinglish"],
+      "gender": "male",
+      "description": "Grounded, clear bilingual male persona blending Kokoro English (am_michael) and Hindi (hm_omega).",
+      "license": "Apache-2.0",
+      "sample_rate": 24000,
+      "kokoro_en_voice": "am_michael",
+      "kokoro_hi_voice": "hm_omega",
+      "kokoro_blend": {"am_michael": 0.70, "hm_omega": 0.30},
+      "default_speed": 1.0
+    },
+    {
+      "id": "en_expressive_bella",
+      "name": "Bella (Expressive English Female)",
+      "engine": "kokoro",
+      "languages": ["en"],
+      "gender": "female",
+      "description": "Natural, conversational US English female voice via Kokoro-82M.",
+      "license": "Apache-2.0",
+      "sample_rate": 24000,
+      "kokoro_en_voice": "af_bella",
+      "kokoro_hi_voice": "hf_beta",
+      "default_speed": 1.02
+    },
+    {
+      "id": "hi_natural_alpha",
+      "name": "Kavya (Hindi Female)",
+      "engine": "kokoro",
+      "languages": ["hi", "hinglish"],
+      "gender": "female",
+      "description": "Clear Hindi female voice via Kokoro-82M with English fallback.",
+      "license": "Apache-2.0",
+      "sample_rate": 24000,
+      "kokoro_en_voice": "af_heart",
+      "kokoro_hi_voice": "hf_alpha",
+      "default_speed": 1.0
+    },
+    {
+      "id": "hi_natural_omega",
+      "name": "Arjun (Hindi Male)",
+      "engine": "kokoro",
+      "languages": ["hi", "hinglish"],
+      "gender": "male",
+      "description": "Clear Hindi male voice via Kokoro-82M with English fallback.",
+      "license": "Apache-2.0",
+      "sample_rate": 24000,
+      "kokoro_en_voice": "am_michael",
+      "kokoro_hi_voice": "hm_omega",
+      "default_speed": 1.0
+    },
+    {
+      "id": "pocket_alba_en",
+      "name": "Alba (Pocket TTS Ultra-Natural English)",
+      "engine": "pocket_tts",
+      "languages": ["en"],
+      "gender": "female",
+      "description": "Kyutai Pocket TTS expressive English companion voice with natural prosody.",
+      "license": "MIT",
+      "sample_rate": 24000,
+      "pocket_voice": "alba",
+      "default_speed": 1.0
+    },
+    {
+      "id": "pocket_marius_en",
+      "name": "Marius (Pocket TTS Natural Male)",
+      "engine": "pocket_tts",
+      "languages": ["en"],
+      "gender": "male",
+      "description": "Kyutai Pocket TTS expressive male English voice.",
+      "license": "MIT",
+      "sample_rate": 24000,
+      "pocket_voice": "marius",
+      "default_speed": 1.0
+    }
+  ]
+}
