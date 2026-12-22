@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from voice_platform.audio.dsp import pcm16_bytes_to_float32, resample_audio
-from voice_platform.config import load_config
-from voice_platform.session.manager import PlatformRuntime
+from kairo.audio.dsp import pcm16_bytes_to_float32, resample_audio
+from kairo.config import load_config
+from kairo.session.manager import PlatformRuntime
 
 
 def test_real_models_end_to_end_if_downloaded():
@@ -52,7 +52,7 @@ def test_real_acoustic_barge_in_over_websocket(tmp_path):
     """Stream real synthesized speech over WS /v1/realtime while TTS is speaking to trigger acoustic barge-in."""
     from fastapi.testclient import TestClient
 
-    from voice_platform.api.app import create_app
+    from kairo.api.app import create_app
 
     cfg = load_config()
     cfg.models.cloned_voices_dir = str(tmp_path / "cloned")
@@ -69,7 +69,7 @@ def test_real_acoustic_barge_in_over_websocket(tmp_path):
         )
         speech_24k = pcm16_bytes_to_float32(b"".join(c.audio_pcm16 for c in speech_chunks))
         speech_16k = resample_audio(speech_24k, 24000, 16000)
-        from voice_platform.audio.dsp import float32_to_pcm16_bytes
+        from kairo.audio.dsp import float32_to_pcm16_bytes
 
         pcm16 = float32_to_pcm16_bytes(speech_16k)
 

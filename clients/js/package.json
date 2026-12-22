@@ -1,7 +1,7 @@
 {
-  "name": "voice-platform-client",
+  "name": "kairo-client",
   "version": "0.1.0",
-  "description": "TypeScript/JavaScript SDK for Local Voice Intelligence Platform",
+  "description": "TypeScript/JavaScript SDK for Kairo (Local Voice Intelligence Platform)",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

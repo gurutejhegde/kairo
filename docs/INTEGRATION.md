@@ -1,6 +1,6 @@
-# Integration Guide for External AI Agents & Projects
+# Integrating External AI Agents & Projects with Kairo
 
-The Voice Platform runs on `http://127.0.0.1:8765` (configurable in `config/default.yaml`). Your external AI projects keep full ownership of LLM reasoning, tools, memory, and workflows.
+Kairo runs on `http://127.0.0.1:8765` (configurable in `config/default.yaml`). Your external AI projects keep full ownership of LLM reasoning, tools, memory, and workflows.
 
 ## 1. Drop-in OpenAI Python / JS SDK Compatibility
 
@@ -31,11 +31,11 @@ audio_wav = httpx.post(
 
 ## 2. Connecting a Python Agent over Full-Duplex WebSocket
 
-Import `VoicePlatformClient` from `clients/python`:
+Import `KairoClient` from `clients/python`:
 
 ```python
 import asyncio
-from voice_platform_client import VoicePlatformClient
+from kairo_client import KairoClient
 
 async def my_agent_reply(stt_event):
     user_text = stt_event["text"]
@@ -44,7 +44,7 @@ async def my_agent_reply(stt_event):
     yield "Main is par abhi kaam kar raha hoon."
 
 async def main():
-    client = VoicePlatformClient("http://127.0.0.1:8765")
+    client = KairoClient("http://127.0.0.1:8765")
     async with client.realtime_session() as session:
         await session.update_session(language_mode="hinglish", voice="hinglish_warm_female")
         await session.run_agent_loop(
@@ -60,10 +60,10 @@ asyncio.run(main())
 Use `clients/js/src/index.ts` (works natively on Node 22+ and modern browsers):
 
 ```ts
-import { VoicePlatformClient } from "./clients/js/src/index.js";
+import { KairoClient } from "./clients/js/src/index.js";
 
-const voice = new VoicePlatformClient("http://127.0.0.1:8765");
-const session = voice.connectRealtime({
+const kairo = new KairoClient("http://127.0.0.1:8765");
+const session = kairo.connectRealtime({
   onEvent: (ev) => {
     if (ev.type === "stt.final") {
       // Forward ev.data.text to your JS/TS agent, then stream tokens back:

@@ -1,4 +1,4 @@
-# Actual Hardware Benchmark Results
+# Kairo Actual Hardware Benchmark Results
 
 Measured directly on the target machine (no estimated or extrapolated numbers):
 

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Reproducible, resumable, parallel model downloader for the local Voice Platform."""
+"""Reproducible, resumable, parallel model downloader for the local Kairo."""
 
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import logging
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from huggingface_hub import hf_hub_download, snapshot_download
@@ -98,13 +98,13 @@ def prewarm_pocket() -> str:
 
     logger.info("[fetch] Pre-warming Kyutai Pocket TTS weights & preset voices (MIT)")
     model = TTSModel.load_model(language="english", sampler_decode_steps=1, quantize=True)
-    for preset in ("alba", "marius"):
+    for preset in ("alba", "eve", "cosette", "jane", "marius", "george", "rafael"):
         model.get_state_for_audio_prompt(preset)
-    return "[done] Pocket TTS model & presets (alba, marius) cached"
+    return "[done] Pocket TTS model & 7 English presets cached"
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Download local voice platform models.")
+    parser = argparse.ArgumentParser(description="Download local Kairo voice platform models.")
     parser.add_argument(
         "--with-turbo",
         action="store_true",

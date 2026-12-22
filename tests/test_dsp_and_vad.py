@@ -2,14 +2,16 @@
 
 import numpy as np
 
-from voice_platform.audio.dsp import (
+from kairo.audio.dsp import (
     decode_audio_bytes,
     encode_wav_bytes,
     float32_to_pcm16_bytes,
+    normalize_speech_rms,
     pcm16_bytes_to_float32,
     resample_audio,
+    rms_energy,
 )
-from voice_platform.vad.smart_turn import SmartTurnDetector
+from kairo.vad.smart_turn import SmartTurnDetector
 
 
 def test_pcm_wav_roundtrip_and_resample():
@@ -51,3 +53,16 @@ def test_smart_turn_linguistic_incomplete_wait():
     )
     assert pred_ceil.is_complete is True
     assert pred_ceil.reason == "max_wait_ceiling"
+
+
+def test_normalize_speech_rms_boosts_quiet_speech_only():
+    t = np.linspace(0, 0.5, 8000, endpoint=False, dtype=np.float32)
+    quiet = 0.02 * np.sin(2 * np.pi * 300.0 * t)
+    boosted = normalize_speech_rms(quiet)
+    assert rms_energy(boosted) > rms_energy(quiet) * 3.0
+    assert float(np.max(np.abs(boosted))) <= 0.92
+
+    # Near-silent room noise floor must NOT be amplified
+    silence = 0.001 * np.random.default_rng(0).standard_normal(8000).astype(np.float32)
+    untouched = normalize_speech_rms(silence)
+    assert np.allclose(silence, untouched)

@@ -3,9 +3,9 @@ requires = ["hatchling>=1.25.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "voice-platform"
+name = "kairo"
 version = "0.1.0"
-description = "Local-first, modular real-time voice intelligence platform for AI agents (English, Hindi & Hinglish)"
+description = "Kairo: local-first, modular real-time voice intelligence platform for AI agents (English, Hindi & Hinglish)"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = { text = "MIT" }
@@ -40,10 +40,10 @@ dev = [
 ]
 
 [project.scripts]
-voice-platform = "voice_platform.cli:main"
+kairo = "kairo.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/voice_platform"]
+packages = ["src/kairo"]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"

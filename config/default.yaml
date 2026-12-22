@@ -1,4 +1,4 @@
-# Default configuration for Voice Platform (v1)
+# Default configuration for Kairo (v1)
 # Tuned for ASUS Vivobook K5504VA (Intel Core i5-13500H, 16 threads, 15 GiB RAM, Fedora Linux)
 
 service:
@@ -33,12 +33,14 @@ audio:
 vad:
   silero:
     model_path: "models/vad/silero_vad.onnx"
-    speech_threshold: 0.50
-    barge_in_threshold: 0.68
-    barge_in_min_speech_ms: 160
-    min_speech_ms: 180
-    min_silence_ms: 340
-    pre_speech_pad_ms: 200
+    speech_threshold: 0.62
+    min_rms_energy: 0.008
+    speech_onset_ms: 96 # Require 3 consecutive speech frames (32ms each) to ignore clicks/bumps
+    barge_in_threshold: 0.74
+    barge_in_min_speech_ms: 192
+    min_speech_ms: 260
+    min_silence_ms: 380
+    pre_speech_pad_ms: 224
   smart_turn:
     enabled: true
     model_path: "models/smart_turn/smart-turn-v3.2-cpu.onnx"
@@ -77,15 +79,16 @@ stt:
       initial_prompt: "Conversational English, Hindi, and Hinglish code-switching."
 
 tts:
-  default_voice: "hinglish_warm_female"
-  streaming_chunk_chars: 140
+  default_voice: "en_british_emma"
+  streaming_chunk_chars: 110
+  first_clause_max_chars: 65
   kokoro:
     enabled: true
     model_path: "models/tts/kokoro/kokoro-v1.0.onnx"
     voices_path: "models/tts/kokoro/voices-v1.0.bin"
-    default_en_voice: "af_heart"
+    default_en_voice: "bf_emma"
     default_hi_voice: "hf_alpha"
-    speed: 1.02
+    speed: 1.03
   pocket_tts:
     enabled: true
     language: "english"

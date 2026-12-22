@@ -1,5 +1,5 @@
 /**
- * Reusable TypeScript/JavaScript client SDK for the Local Voice Intelligence Platform.
+ * Reusable TypeScript/JavaScript client SDK for Kairo (Local Voice Intelligence Platform).
  * Works natively in Node 22+ and modern browsers (standard fetch + WebSocket).
  */
 
@@ -42,7 +42,7 @@ export interface RealtimeEvent {
   data: Record<string, unknown>;
 }
 
-export class VoicePlatformClient {
+export class KairoClient {
   readonly baseUrl: string;
   readonly wsUrl: string;
 
@@ -93,7 +93,7 @@ export class VoicePlatformClient {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         input,
-        voice: options.voice ?? "hinglish_warm_female",
+        voice: options.voice ?? "en_british_emma",
         response_format: options.format ?? "wav",
         language: options.language ?? "auto",
         speed: options.speed ?? 1.0,
@@ -138,21 +138,30 @@ export class VoicePlatformClient {
         if (ws.readyState === WebSocket.OPEN) ws.send(pcm16);
       },
       commitAudio: () => sendJson({ type: "audio.commit" }),
-      speak: (text: string, final = true) => sendJson({ type: "tts.synthesize", data: { text, final } }),
+      speak: (text: string, final = true, replace = true) =>
+        sendJson({ type: "tts.synthesize", data: { text, final, replace } }),
       sendToken: (delta: string, final = false) => sendJson({ type: "tts.token", data: { delta, final } }),
+      pause: () => sendJson({ type: "tts.pause" }),
+      resume: () => sendJson({ type: "tts.resume" }),
+      togglePause: () => sendJson({ type: "tts.toggle_pause" }),
       interrupt: (reason = "client_cancel") => sendJson({ type: "tts.cancel", data: { reason } }),
       close: () => ws.close(),
     };
   }
 }
 
+export { KairoClient as VoicePlatformClient };
+
 export interface RealtimeSessionHandle {
   ready: Promise<void>;
   updateSession(opts: SessionUpdateOptions): void;
   sendPcm16(pcm16: ArrayBuffer | Uint8Array): void;
   commitAudio(): void;
-  speak(text: string, final?: boolean): void;
+  speak(text: string, final?: boolean, replace?: boolean): void;
   sendToken(delta: string, final?: boolean): void;
+  pause(): void;
+  resume(): void;
+  togglePause(): void;
   interrupt(reason?: string): void;
   close(): void;
 }

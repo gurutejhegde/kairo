@@ -1,7 +1,7 @@
 """Tests for the turn and barge-in conversation state machine."""
 
-from voice_platform.core.state_machine import TurnStateMachine
-from voice_platform.core.types import ConversationState
+from kairo.core.state_machine import TurnStateMachine
+from kairo.core.types import ConversationState
 
 
 def test_turn_lifecycle_and_barge_in_generation_bump():

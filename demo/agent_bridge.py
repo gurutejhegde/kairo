@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Independent agent bridge demo connecting Voice Platform WS to Ollama or any OpenAI-compatible LLM.
+"""Independent agent bridge demo connecting Kairo WS to Ollama or any OpenAI-compatible LLM.
 
-Demonstrates strict decoupling: the voice platform handles audio/VAD/SmartTurn/STT/TTS/barge-in,
+Demonstrates strict decoupling: the Kairo voice platform handles audio/VAD/SmartTurn/STT/TTS/barge-in,
 while this standalone script handles LLM reasoning, conversation history, and streaming tokens.
 """
 
@@ -17,7 +17,7 @@ from pathlib import Path
 import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "clients" / "python"))
-from voice_platform_client import VoicePlatformClient
+from kairo_client import KairoClient
 
 SYSTEM_PROMPT = (
     "You are a warm, intelligent voice companion speaking naturally with the user. "
@@ -71,8 +71,8 @@ class OpenAICompatAgent:
 
 
 async def run_text_turn_demo(voice_url: str, llm_url: str, model: str, text: str) -> None:
-    """Quick smoke test sending a user prompt through an external LLM -> Voice Platform streaming TTS."""
-    client = VoicePlatformClient(voice_url)
+    """Quick smoke test sending a user prompt through an external LLM -> Kairo streaming TTS."""
+    client = KairoClient(voice_url)
     agent = OpenAICompatAgent(llm_url, model)
     async with client.realtime_session() as session:
         async def _recv():
@@ -96,7 +96,7 @@ async def run_text_turn_demo(voice_url: str, llm_url: str, model: str, text: str
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Standalone external LLM agent bridge for Voice Platform")
+    parser = argparse.ArgumentParser(description="Standalone external LLM agent bridge for Kairo")
     parser.add_argument("--voice-url", default="http://127.0.0.1:8765")
     parser.add_argument("--llm-url", default="http://127.0.0.1:11434/v1")
     parser.add_argument("--model", default="qwen2.5:1.5b")

@@ -5,10 +5,10 @@ from __future__ import annotations
 import numpy as np
 from fastapi.testclient import TestClient
 
-from voice_platform.api.app import create_app
-from voice_platform.audio.dsp import encode_wav_bytes, float32_to_pcm16_bytes
-from voice_platform.config import load_config
-from voice_platform.core.types import TranscriptionResult, TtsChunk
+from kairo.api.app import create_app
+from kairo.audio.dsp import encode_wav_bytes, float32_to_pcm16_bytes
+from kairo.config import load_config
+from kairo.core.types import TranscriptionResult, TtsChunk
 
 
 class _FakeStt:
@@ -33,10 +33,26 @@ def test_health_voices_and_consent_cloning(tmp_path):
         assert r.status_code == 200
         assert r.json()["status"] == "ok"
 
+        # Unversioned compatibility routes
+        assert client.get("/health").status_code == 200
+        assert client.get("/voices").status_code == 200
+        assert client.get("/models").status_code == 200
+
         r = client.get("/v1/voices")
         assert r.status_code == 200
         voices = r.json()["voices"]
         assert any(v["id"] == "hinglish_warm_female" for v in voices)
+        hinglish_voices = [v for v in voices if "hinglish" in v["languages"]]
+        assert len(hinglish_voices) == 2
+        assert {v["gender"] for v in hinglish_voices} == {"female", "male"}
+        gpu_voices = [v for v in voices if v.get("gpu_only")]
+        assert len(gpu_voices) == 2
+
+        # Invoking a GPU-only voice on a CPU-only host raises a clear RuntimeError
+        import pytest
+
+        with pytest.raises(RuntimeError, match="CUDA GPU"):
+            list(app.state.runtime.tts.synthesize_stream("Hello", voice_id="gpu_chatterbox_aria"))
 
         # Blend endpoint
         rb = client.post(

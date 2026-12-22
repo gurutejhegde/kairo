@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real-hardware benchmark suite for Voice Platform.
+"""Real-hardware benchmark suite for Kairo.
 
 Synthesizes realistic English, Hindi, and Hinglish audio clips, measures:
 - TTS Time-to-First-Audio (TTFA) and Real-Time Factor (RTF) for Kokoro-82M and Pocket TTS
@@ -21,9 +21,9 @@ from pathlib import Path
 import numpy as np
 import psutil
 
-from voice_platform.audio.dsp import pcm16_bytes_to_float32, resample_audio
-from voice_platform.config import load_config
-from voice_platform.session.manager import PlatformRuntime
+from kairo.audio.dsp import pcm16_bytes_to_float32, resample_audio
+from kairo.config import load_config
+from kairo.session.manager import PlatformRuntime
 
 TEST_CASES = [
     {
@@ -126,18 +126,14 @@ def main() -> int:
             audio_16k = resample_audio(audio_24k, 24000, 16000)
             synthesized_clips.append((case, audio_16k))
 
-    # Pocket TTS English benchmark
-    try:
-        t_load = time.perf_counter()
-        runtime.tts.pocket.ensure_loaded()
-        pocket_load_ms = (time.perf_counter() - t_load) * 1000.0
-        list(runtime.tts.synthesize_stream("Warmup.", voice_id="pocket_alba_en", language="en"))
+    # Kokoro flagship English voice benchmark
+    if runtime.tts.kokoro.model_path.exists():
         en_case = TEST_CASES[0]
         t0 = time.perf_counter()
         chunks = list(
             runtime.tts.synthesize_stream(
                 en_case["text"],
-                voice_id="pocket_alba_en",
+                voice_id="en_heart_female",
                 language="en",
             )
         )
@@ -147,18 +143,16 @@ def main() -> int:
         audio_dur_s = audio_24k.size / 24000.0
         results["tts"].append(
             {
-                "engine": "pocket-tts",
-                "voice": "pocket_alba_en",
+                "engine": "kokoro-82m-onnx",
+                "voice": "en_heart_female",
                 "case": en_case["id"],
-                "load_ms": round(pocket_load_ms, 1),
+                "load_ms": round(kokoro_load_ms, 1),
                 "ttfa_ms": round(chunks[0].synthesis_ms if chunks else total_ms, 1),
                 "total_ms": round(total_ms, 1),
                 "audio_duration_s": round(audio_dur_s, 2),
                 "rtf": round((total_ms / 1000.0) / max(audio_dur_s, 1e-4), 4),
             }
         )
-    except Exception as exc:
-        results["tts"].append({"engine": "pocket-tts", "error": str(exc)})
 
     # 2. Benchmark Denoiser, Silero VAD, and Smart Turn on synthesized speech
     if synthesized_clips:

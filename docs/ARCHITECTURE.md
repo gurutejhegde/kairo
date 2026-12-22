@@ -1,8 +1,8 @@
-# Voice Intelligence Platform Architecture
+# Kairo Architecture
 
 ## 1. Design Philosophy
 
-The platform decouples **real-time audio intelligence** (denoising, VAD, turn-taking, streaming STT, bilingual TTS, voice profiles, and barge-in control) from **agent reasoning** (LLMs, memory, planning, and tools). Any Python, TypeScript/JavaScript, or OpenAI-compatible project can connect over HTTP or WebSocket without rebuilding audio infrastructure.
+Kairo decouples **real-time audio intelligence** (denoising, VAD, turn-taking, streaming STT, bilingual TTS, voice profiles, and barge-in control) from **agent reasoning** (LLMs, memory, planning, and tools). Any Python, TypeScript/JavaScript, or OpenAI-compatible project can connect over HTTP or WebSocket without rebuilding audio infrastructure.
 
 ## 2. System Topology
 
@@ -14,7 +14,7 @@ External Client / AI Agent (Python, Node/TS, Browser, OpenAI SDK)
    └── Full-Duplex WebSocket (/v1/realtime)
           │
           ▼
-   VoiceSession Orchestrator (src/voice_platform/session/manager.py)
+   VoiceSession Orchestrator (src/kairo/session/manager.py)
      ├── Input Path:
      │     PCM16 16kHz -> GTCRN Neural Denoiser (sherpa-onnx)
      │                 -> Silero VAD ONNX (32ms frames)

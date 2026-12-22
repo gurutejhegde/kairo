@@ -10,10 +10,10 @@ import numpy as np
 import pytest
 import uvicorn
 
-from voice_platform.api.app import create_app
-from voice_platform.audio.dsp import encode_wav_bytes, float32_to_pcm16_bytes
-from voice_platform.config import load_config
-from voice_platform.core.types import TranscriptionResult, TtsChunk
+from kairo.api.app import create_app
+from kairo.audio.dsp import encode_wav_bytes, float32_to_pcm16_bytes
+from kairo.config import load_config
+from kairo.core.types import TranscriptionResult, TtsChunk
 
 
 def _free_port() -> int:
@@ -28,7 +28,7 @@ async def test_python_sdk_http_and_realtime_ws(tmp_path):
     from pathlib import Path
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "clients" / "python"))
-    from voice_platform_client import VoicePlatformClient
+    from kairo_client import KairoClient
 
     cfg = load_config()
     cfg.models.cloned_voices_dir = str(tmp_path / "cloned")
@@ -40,7 +40,7 @@ async def test_python_sdk_http_and_realtime_ws(tmp_path):
     thread.start()
 
     # Wait for server startup
-    client = VoicePlatformClient(f"http://127.0.0.1:{port}")
+    client = KairoClient(f"http://127.0.0.1:{port}")
     for _ in range(40):
         try:
             h = await client.health()

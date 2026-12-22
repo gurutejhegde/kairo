@@ -1,6 +1,6 @@
 """Tests for Hinglish/English/Devanagari normalization and segmentation."""
 
-from voice_platform.tts.text_normalizer import (
+from kairo.tts.text_normalizer import (
     clean_text_for_speech,
     estimate_hinglish_ratio,
     segment_bilingual_text,

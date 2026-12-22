@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Local Voice Intelligence Platform — Demo</title>
+  <title>Kairo — Local Voice Intelligence Platform</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -21,7 +21,7 @@
       margin: 0; font-family: system-ui, -apple-system, sans-serif;
       background: var(--bg); color: var(--text); padding: 24px;
     }
-    .wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 16px; }
+    .wrap { max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
     .card {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 12px; padding: 18px;
@@ -38,7 +38,7 @@
     button.danger { background: var(--danger); color: #450a0a; border-color: var(--danger); }
     .badge { padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; background: #0f172a; border: 1px solid var(--border); }
     #log {
-      height: 260px; overflow-y: auto; font-family: ui-monospace, monospace; font-size: 0.85rem;
+      height: 280px; overflow-y: auto; font-family: ui-monospace, monospace; font-size: 0.85rem;
       background: #0b1120; padding: 12px; border-radius: 8px; border: 1px solid var(--border);
       white-space: pre-wrap;
     }
@@ -47,7 +47,7 @@
 <body>
   <div class="wrap">
     <div class="card">
-      <h1>Local Voice Intelligence Platform</h1>
+      <h1>Kairo — Local Voice Intelligence Platform</h1>
       <div class="muted">Full-duplex streaming STT + Smart Turn + Bilingual TTS + Barge-in</div>
     </div>
 
@@ -56,7 +56,7 @@
         <label>Voice:
           <select id="voiceSelect"></select>
         </label>
-        <label>Mode:
+        <label>Language:
           <select id="langSelect">
             <option value="hinglish" selected>Hinglish (EN+HI)</option>
             <option value="auto">Auto</option>
@@ -71,11 +71,19 @@
             <option value="multilingual-accurate">multilingual-accurate</option>
           </select>
         </label>
+        <label>Reply Mode:
+          <select id="replyModeSelect">
+            <option value="echo" selected>Built-in Voice Reply (Echo)</option>
+            <option value="ollama">Local Ollama (qwen2.5:1.5b)</option>
+            <option value="stt_only">STT Only (No Auto-Speak)</option>
+          </select>
+        </label>
         <span id="stateBadge" class="badge">disconnected</span>
       </div>
       <div class="row">
         <button id="connectBtn" class="primary">Start Live Mic Session</button>
         <button id="stopBtn" class="danger" disabled>Stop Session</button>
+        <button id="pauseBtn" disabled>Pause</button>
         <button id="interruptBtn" disabled>Interrupt TTS</button>
       </div>
     </div>
@@ -84,6 +92,7 @@
       <div class="row" style="margin-bottom:8px;">
         <input id="ttsInput" style="flex:1;" value="Namaste! Aaj ka weather kaafi pleasant hai, shall we review your schedule?" />
         <button id="speakBtn" disabled>Speak via Realtime WS</button>
+        <button id="testHttpAudioBtn">Test Direct Audio Playback</button>
       </div>
       <div class="muted" id="partialLine">Partial STT: —</div>
     </div>
@@ -105,8 +114,10 @@
     let audioCtx = null;
     let micStream = null;
     let processor = null;
+    let silentGain = null;
     let nextPlayTime = 0;
     let activeSources = [];
+    let isPaused = false;
 
     function log(msg) {
       logEl.textContent += `[${new Date().toLocaleTimeString()}] ${msg}\n`;
@@ -121,9 +132,11 @@
       if (audioCtx) nextPlayTime = audioCtx.currentTime;
     }
 
-    function playPcm16(arrayBuffer) {
+    async function playPcm16(arrayBuffer) {
       if (!audioCtx) return;
+      if (audioCtx.state === "suspended") await audioCtx.resume();
       const i16 = new Int16Array(arrayBuffer);
+      if (i16.length === 0) return;
       const f32 = new Float32Array(i16.length);
       for (let i = 0; i < i16.length; i++) f32[i] = i16[i] / 32768.0;
       const buf = audioCtx.createBuffer(1, f32.length, 24000);
@@ -149,6 +162,43 @@
       return out.buffer;
     }
 
+    async function handleAutoReply(userText) {
+      const mode = document.getElementById("replyModeSelect").value;
+      if (mode === "stt_only" || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+      if (mode === "echo") {
+        const reply = `Maine suna aapne kaha: ${userText}. How can I help you next?`;
+        log(`ASSISTANT: ${reply}`);
+        ws.send(JSON.stringify({ type: "tts.synthesize", data: { text: reply, final: true } }));
+        return;
+      }
+
+      // Ollama OpenAI-compatible fallback
+      try {
+        const res = await fetch("http://127.0.0.1:11434/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "qwen2.5:1.5b",
+            messages: [
+              { role: "system", content: "Reply conversationally in 1-2 short sentences without markdown." },
+              { role: "user", content: userText }
+            ],
+            stream: false
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const reply = json.choices?.[0]?.message?.content?.trim() || `I heard: ${userText}`;
+        log(`ASSISTANT (Ollama): ${reply}`);
+        ws.send(JSON.stringify({ type: "tts.synthesize", data: { text: reply, final: true } }));
+      } catch (err) {
+        const fallback = `Ollama unavailable, so replying locally. I heard: ${userText}`;
+        log(`ASSISTANT (fallback): ${fallback}`);
+        ws.send(JSON.stringify({ type: "tts.synthesize", data: { text: fallback, final: true } }));
+      }
+    }
+
     async function loadVoices() {
       try {
         const res = await fetch(`${baseUrl}/v1/voices`);
@@ -166,13 +216,36 @@
       }
     }
 
+    document.getElementById("testHttpAudioBtn").onclick = async () => {
+      try {
+        const text = document.getElementById("ttsInput").value;
+        log("Testing HTTP /v1/audio/speech...");
+        const res = await fetch(`${baseUrl}/v1/audio/speech`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ input: text, voice: voiceSelect.value, response_format: "wav" })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        const audio = new Audio(URL.createObjectURL(blob));
+        await audio.play();
+        log("Played WAV audio from /v1/audio/speech.");
+      } catch (err) {
+        log("Direct audio test failed: " + err);
+      }
+    };
+
     document.getElementById("connectBtn").onclick = async () => {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      await audioCtx.resume();
       micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
       const srcNode = audioCtx.createMediaStreamSource(micStream);
       processor = audioCtx.createScriptProcessor(2048, 1, 1);
+      silentGain = audioCtx.createGain();
+      silentGain.gain.value = 0;
       srcNode.connect(processor);
-      processor.connect(audioCtx.destination);
+      processor.connect(silentGain);
+      silentGain.connect(audioCtx.destination);
 
       ws = new WebSocket(wsUrl);
       ws.binaryType = "arraybuffer";
@@ -181,6 +254,7 @@
         badgeEl.textContent = "connected";
         document.getElementById("connectBtn").disabled = true;
         document.getElementById("stopBtn").disabled = false;
+        document.getElementById("pauseBtn").disabled = false;
         document.getElementById("interruptBtn").disabled = false;
         document.getElementById("speakBtn").disabled = false;
         ws.send(JSON.stringify({
@@ -191,7 +265,7 @@
             stt_profile: document.getElementById("sttSelect").value
           }
         }));
-        log("Session started.");
+        log("Session started. Speak naturally — responses will play automatically.");
       };
 
       processor.onaudioprocess = (ev) => {
@@ -210,9 +284,27 @@
           partialEl.textContent = "Partial STT: " + ev.data.text;
         } else if (ev.type === "stt.final") {
           partialEl.textContent = "Partial STT: —";
-          log(`USER (${ev.data.language}, ${ev.data.inference_ms}ms): ${ev.data.text}`);
+          const txt = (ev.data.text || "").trim();
+          log(`USER (${ev.data.language}, ${ev.data.inference_ms}ms): ${txt}`);
+          if (txt) handleAutoReply(txt);
+        } else if (ev.type === "tts.started") {
+          clearPlayback();
+          isPaused = false;
+          document.getElementById("pauseBtn").textContent = "Pause";
+        } else if (ev.type === "tts.paused") {
+          isPaused = true;
+          audioCtx?.suspend();
+          document.getElementById("pauseBtn").textContent = "Resume";
+          log("PAUSED");
+        } else if (ev.type === "tts.resumed") {
+          isPaused = false;
+          audioCtx?.resume();
+          document.getElementById("pauseBtn").textContent = "Pause";
+          log("RESUMED");
         } else if (ev.type === "tts.interrupted") {
           clearPlayback();
+          isPaused = false;
+          document.getElementById("pauseBtn").textContent = "Pause";
           log("INTERRUPTED: " + ev.data.reason);
         } else if (ev.type !== "tts.chunk_meta") {
           log(`${ev.type}: ${JSON.stringify(ev.data)}`);
@@ -223,6 +315,7 @@
         badgeEl.textContent = "disconnected";
         document.getElementById("connectBtn").disabled = false;
         document.getElementById("stopBtn").disabled = true;
+        document.getElementById("pauseBtn").disabled = true;
         document.getElementById("interruptBtn").disabled = true;
         document.getElementById("speakBtn").disabled = true;
         log("Session closed.");
@@ -232,8 +325,13 @@
     document.getElementById("stopBtn").onclick = () => {
       clearPlayback();
       processor?.disconnect();
+      silentGain?.disconnect();
       micStream?.getTracks().forEach(t => t.stop());
       ws?.close();
+    };
+    document.getElementById("pauseBtn").onclick = () => {
+      if (!ws) return;
+      ws.send(JSON.stringify({ type: isPaused ? "tts.resume" : "tts.pause" }));
     };
     document.getElementById("interruptBtn").onclick = () => {
       clearPlayback();
@@ -241,7 +339,7 @@
     };
     document.getElementById("speakBtn").onclick = () => {
       const text = document.getElementById("ttsInput").value;
-      ws?.send(JSON.stringify({ type: "tts.synthesize", data: { text, final: true } }));
+      ws?.send(JSON.stringify({ type: "tts.synthesize", data: { text, final: true, replace: true } }));
     };
 
     loadVoices();

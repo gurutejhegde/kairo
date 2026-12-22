@@ -12,11 +12,11 @@ echo "==> Installing isolated Python 3.12 environment (CPU-only PyTorch)"
 uv sync --extra dev --python 3.12
 
 echo "==> Downloading local voice models (Silero VAD, GTCRN, Smart Turn v3.2, Kokoro-82M, Faster-Whisper)"
-.venv/bin/python scripts/download_models.py "$@"
+uv run python scripts/download_models.py "$@"
 
 echo "==> Verifying installation"
-.venv/bin/voice-platform doctor
+uv run kairo doctor
 
 echo ""
 echo "Setup complete! Start the service with:"
-echo "  .venv/bin/voice-platform serve"
+echo "  uv run kairo serve"

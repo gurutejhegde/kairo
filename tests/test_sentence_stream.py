@@ -1,6 +1,6 @@
 """Tests for incremental LLM token clause chunker."""
 
-from voice_platform.tts.sentence_stream import StreamingSentenceBuffer
+from kairo.tts.sentence_stream import StreamingSentenceBuffer
 
 
 def test_streaming_sentence_buffer_splits_sentences_not_decimals():
@@ -21,3 +21,16 @@ def test_streaming_buffer_splits_long_clause_on_comma():
     emitted.extend(buf.flush())
     assert len(emitted) >= 2
     assert emitted[0].endswith(",")
+
+
+def test_first_clause_fast_split_for_large_paragraph():
+    buf = StreamingSentenceBuffer(min_clause_chars=18, max_clause_chars=110, first_clause_max_chars=65)
+    text = (
+        "Well, to be completely honest with you, when we break a very long paragraph down into "
+        "smaller natural clauses the assistant starts responding dramatically faster and sounds "
+        "much more conversational from the very beginning."
+    )
+    emitted = buf.push(text)
+    emitted.extend(buf.flush())
+    assert len(emitted) >= 3
+    assert len(emitted[0]) <= 80
