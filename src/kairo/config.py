@@ -38,6 +38,7 @@ class ModelsConfig(BaseModel):
 
 class DenoiserConfig(BaseModel):
     enabled: bool = True
+    mode: Literal["chunk", "utterance", "off"] = "utterance"
     model_path: str = "models/gtcrn/gtcrn_simple.onnx"
     num_threads: int = 2
 
@@ -89,14 +90,36 @@ class SttProfileConfig(BaseModel):
     compute_type: str = "int8"
     default_language: str | None = None
     initial_prompt: str = ""
+    beam_size_final: int | None = None
+    temperature_fallback: list[float] | None = None
+    hotwords: list[str] = Field(default_factory=list)
+
+
+class SttRefinerConfig(BaseModel):
+    enabled: bool = True
+    uncertain_word_threshold: float = 0.55
+    low_logprob_threshold: float = -0.75
+    clarification_uncertain_ratio: float = 0.35
+    canonicalize_vocabulary: bool = True
+    vocabulary: list[str] = Field(default_factory=list)
 
 
 class SttConfig(BaseModel):
-    default_profile: str = "hinglish-balanced"
+    default_profile: str = "english-balanced"
+    default_language_mode: Literal["auto", "en", "hi", "hinglish"] = "en"
     cpu_threads: int = 4
     beam_size_partial: int = 1
-    beam_size_final: int = 3
+    beam_size_final: int = 5
     streaming_partial_interval_ms: int = 420
+    word_timestamps: bool = True
+    pad_end_ms: int = 250
+    temperature_fallback: list[float] = Field(default_factory=lambda: [0.0, 0.2, 0.4])
+    compression_ratio_threshold: float = 2.4
+    log_prob_threshold: float = -1.0
+    no_speech_threshold: float = 0.6
+    repetition_penalty: float = 1.0
+    hotwords: list[str] = Field(default_factory=list)
+    refiner: SttRefinerConfig = Field(default_factory=SttRefinerConfig)
     profiles: dict[str, SttProfileConfig] = Field(default_factory=dict)
 
 

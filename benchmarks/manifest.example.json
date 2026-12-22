@@ -1,0 +1,16 @@
+[
+  {
+    "id": "sample_uk_clean_01",
+    "audio_path": "recordings/uk_clean_01.wav",
+    "reference": "Replace this with the exact manually verified transcript.",
+    "accent": "uk",
+    "condition": "clean"
+  },
+  {
+    "id": "sample_us_noisy_01",
+    "audio_path": "recordings/us_noisy_01.wav",
+    "reference": "Include technical terms and punctuation exactly as spoken.",
+    "accent": "us",
+    "condition": "background_noise"
+  }
+]

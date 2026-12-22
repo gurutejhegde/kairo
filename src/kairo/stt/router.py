@@ -22,6 +22,7 @@ class SttRouter:
                 profile_cfg=profile,
                 model_path=local_dir,
                 cpu_threads=cfg.stt.cpu_threads,
+                stt_cfg=cfg.stt,
             )
 
     @property

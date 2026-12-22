@@ -23,6 +23,7 @@ audio:
   frame_ms: 32 # 512 samples @ 16kHz (required by Silero VAD)
   denoiser:
     enabled: true
+    mode: "utterance" # "utterance" (no 32ms boundary artifacts), "chunk", or "off"
     model_path: "models/gtcrn/gtcrn_simple.onnx"
     num_threads: 2
   echo_guard:
@@ -39,29 +40,62 @@ vad:
     barge_in_threshold: 0.74
     barge_in_min_speech_ms: 192
     min_speech_ms: 260
-    min_silence_ms: 380
-    pre_speech_pad_ms: 224
+    min_silence_ms: 480 # Slightly more generous pause tolerance for natural English speech
+    pre_speech_pad_ms: 256
   smart_turn:
     enabled: true
     model_path: "models/smart_turn/smart-turn-v3.2-cpu.onnx"
     complete_threshold: 0.55
-    soft_wait_ms: 420
-    max_incomplete_wait_ms: 1550
+    soft_wait_ms: 460
+    max_incomplete_wait_ms: 1650
     num_threads: 2
 
 stt:
-  default_profile: "hinglish-balanced"
+  default_profile: "english-balanced"
+  default_language_mode: "en" # "en", "auto", "hi", or "hinglish"
   cpu_threads: 4 # Matches the 4 P-cores on Intel i5-13500H (1.8x faster than 6 threads across E-cores)
   beam_size_partial: 1
-  beam_size_final: 3
+  beam_size_final: 5
   streaming_partial_interval_ms: 420
+  word_timestamps: true
+  pad_end_ms: 250
+  temperature_fallback: [0.0, 0.2, 0.4]
+  compression_ratio_threshold: 2.4
+  log_prob_threshold: -1.0
+  no_speech_threshold: 0.6
+  repetition_penalty: 1.0
+  hotwords: []
+  refiner:
+    enabled: true
+    uncertain_word_threshold: 0.55
+    low_logprob_threshold: -0.75
+    clarification_uncertain_ratio: 0.35
+    canonicalize_vocabulary: true
+    vocabulary: []
   profiles:
+    english-balanced:
+      engine: "faster-whisper"
+      model_id: "small"
+      local_dir: "models/stt/faster-whisper-small"
+      compute_type: "int8"
+      default_language: "en"
+      beam_size_final: 5
+      initial_prompt: "Accurate, naturally punctuated English transcription including technical terms, acronyms, and proper nouns."
+    english-turbo:
+      engine: "faster-whisper"
+      model_id: "deepdml/faster-whisper-large-v3-turbo-ct2"
+      local_dir: "models/stt/faster-whisper-large-v3-turbo-ct2"
+      compute_type: "int8"
+      default_language: "en"
+      beam_size_final: 5
+      initial_prompt: "Accurate, naturally punctuated English transcription including technical terms, acronyms, and proper nouns."
     hinglish-swift:
       engine: "faster-whisper"
       model_id: "MSpider3/whisper-hindi2hinglish-swift-ct2"
       local_dir: "models/stt/whisper-hindi2hinglish-swift-ct2"
       compute_type: "int8"
       default_language: "en"
+      beam_size_final: 3
       initial_prompt: "Hinglish conversation mixing English and Hindi naturally, e.g., yaar aaj meeting 3 baje shift kar dein?"
     hinglish-balanced:
       engine: "faster-whisper"
@@ -69,6 +103,7 @@ stt:
       local_dir: "models/stt/faster-whisper-small"
       compute_type: "int8"
       default_language: null # auto-detect en / hi
+      beam_size_final: 3
       initial_prompt: "Natural conversation in English, Hindi, and Hinglish. Use Roman script for English words and natural Hindi or Hinglish."
     multilingual-accurate:
       engine: "faster-whisper"
@@ -76,6 +111,7 @@ stt:
       local_dir: "models/stt/faster-whisper-large-v3-turbo-ct2"
       compute_type: "int8"
       default_language: null
+      beam_size_final: 3
       initial_prompt: "Conversational English, Hindi, and Hinglish code-switching."
 
 tts:

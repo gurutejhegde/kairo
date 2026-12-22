@@ -24,12 +24,21 @@ class LanguageMode(StrEnum):
     HINGLISH = "hinglish"
 
 
+class TranscriptWord(BaseModel):
+    word: str
+    start_s: float
+    end_s: float
+    probability: float
+
+
 class TranscriptSegment(BaseModel):
     start_s: float
     end_s: float
     text: str
     avg_logprob: float | None = None
     no_speech_prob: float | None = None
+    compression_ratio: float | None = None
+    words: list[TranscriptWord] = Field(default_factory=list)
 
 
 class TranscriptionResult(BaseModel):
@@ -41,6 +50,14 @@ class TranscriptionResult(BaseModel):
     rtf: float = 0.0
     profile: str = ""
     segments: list[TranscriptSegment] = Field(default_factory=list)
+    # Accuracy / intelligence metadata (backward-compatible defaults)
+    raw_text: str = ""
+    refined_text: str = ""
+    uncertain_words: list[TranscriptWord] = Field(default_factory=list)
+    avg_word_probability: float | None = None
+    needs_clarification: bool = False
+    refinement_applied: bool = False
+    refinement_notes: list[str] = Field(default_factory=list)
 
 
 class TurnPrediction(BaseModel):
@@ -100,6 +117,10 @@ class SessionConfigUpdate(BaseModel):
     barge_in_enabled: bool | None = None
     audio_output_encoding: Literal["binary_pcm16", "base64_pcm16"] = "binary_pcm16"
     initial_prompt: str | None = None
+    denoise_mode: Literal["chunk", "utterance", "off"] | None = None
+    hotwords: list[str] | None = None
+    word_timestamps: bool | None = None
+    refine_transcript: bool | None = None
 
 
 class ServerEvent(BaseModel):

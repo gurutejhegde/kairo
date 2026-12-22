@@ -56,6 +56,8 @@ async def create_transcription(
     model: str | None = Form(None),
     language: str | None = Form(None),
     prompt: str | None = Form(None),
+    hotwords: str | None = Form(None),
+    word_timestamps: bool | None = Form(None),
     response_format: Literal["json", "text", "verbose_json"] = Form("json"),
     denoise: bool = Form(True),
 ):
@@ -83,13 +85,25 @@ async def create_transcription(
 
     profile_name = model if model and model in runtime.cfg.stt.profiles else None
     engine = runtime.stt.get(profile_name)
-    result = await asyncio.to_thread(
-        engine.transcribe,
-        audio_16k,
-        language,
-        prompt,
-        runtime.cfg.stt.beam_size_final,
-    )
+    hw_list = [h.strip() for h in hotwords.split(",") if h.strip()] if hotwords else None
+    try:
+        result = await asyncio.to_thread(
+            engine.transcribe,
+            audio_16k,
+            language,
+            prompt,
+            runtime.cfg.stt.beam_size_final,
+            word_timestamps=word_timestamps,
+            hotwords=hw_list,
+        )
+    except TypeError:
+        result = await asyncio.to_thread(
+            engine.transcribe,
+            audio_16k,
+            language,
+            prompt,
+            runtime.cfg.stt.beam_size_final,
+        )
     runtime.metrics.record_stt(result.inference_ms)
 
     if response_format == "text":

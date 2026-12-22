@@ -35,6 +35,31 @@ EventCallback = Callable[[dict[str, Any]], Awaitable[None]]
 AudioCallback = Callable[[bytes, dict[str, Any]], Awaitable[None]]
 
 
+def _call_transcribe(
+    engine: Any,
+    audio_16k: np.ndarray,
+    language: str | None,
+    prompt: str | None,
+    beam_size: int,
+    word_timestamps: bool | None = None,
+    hotwords: list[str] | None = None,
+    refine: bool = True,
+):
+    """Call STTEngine.transcribe with extended kwargs while staying compatible with minimal mocks."""
+    try:
+        return engine.transcribe(
+            audio_16k,
+            language,
+            prompt,
+            beam_size,
+            word_timestamps=word_timestamps,
+            hotwords=hotwords,
+            refine=refine,
+        )
+    except TypeError:
+        return engine.transcribe(audio_16k, language, prompt, beam_size)
+
+
 class PlatformRuntime:
     """Shared long-lived runtime holding loaded models, routers, and metrics."""
 
@@ -107,14 +132,18 @@ class VoiceSession:
 
         # Mutable per-session settings
         self.stt_profile: str = self.cfg.stt.default_profile
-        self.language_mode: LanguageMode = LanguageMode.HINGLISH
+        self.language_mode: LanguageMode = LanguageMode(self.cfg.stt.default_language_mode)
         self.voice: str = self.cfg.tts.default_voice
         self.speed: float = 1.0
         self.denoiser_enabled: bool = self.cfg.audio.denoiser.enabled
+        self.denoise_mode: str = self.cfg.audio.denoiser.mode
         self.smart_turn_enabled: bool = self.cfg.vad.smart_turn.enabled
         self.barge_in_enabled: bool = True
         self.audio_output_encoding: str = "binary_pcm16"
         self.initial_prompt: str | None = None
+        self.hotwords: list[str] | None = None
+        self.word_timestamps: bool | None = None
+        self.refine_transcript: bool = self.cfg.stt.refiner.enabled
 
         self._seq = 0
         self._pcm_remainder = np.zeros(0, dtype=np.float32)
@@ -197,6 +226,8 @@ class VoiceSession:
             self.speed = max(0.5, min(2.0, upd.speed))
         if upd.denoiser_enabled is not None:
             self.denoiser_enabled = upd.denoiser_enabled
+        if upd.denoise_mode is not None:
+            self.denoise_mode = upd.denoise_mode
         if upd.smart_turn_enabled is not None:
             self.smart_turn_enabled = upd.smart_turn_enabled
         if upd.barge_in_enabled is not None:
@@ -205,12 +236,19 @@ class VoiceSession:
             self.audio_output_encoding = upd.audio_output_encoding
         if upd.initial_prompt is not None:
             self.initial_prompt = upd.initial_prompt
+        if upd.hotwords is not None:
+            self.hotwords = upd.hotwords
+        if upd.word_timestamps is not None:
+            self.word_timestamps = upd.word_timestamps
+        if upd.refine_transcript is not None:
+            self.refine_transcript = upd.refine_transcript
         return {
             "stt_profile": self.stt_profile,
             "language_mode": self.language_mode.value,
             "voice": self.voice,
             "speed": self.speed,
             "denoiser_enabled": self.denoiser_enabled,
+            "denoise_mode": self.denoise_mode,
             "smart_turn_enabled": self.smart_turn_enabled,
             "barge_in_enabled": self.barge_in_enabled,
             "audio_output_encoding": self.audio_output_encoding,
@@ -224,7 +262,11 @@ class VoiceSession:
         if sample_rate != self.cfg.audio.input_sample_rate:
             samples = resample_audio(samples, sample_rate, self.cfg.audio.input_sample_rate)
 
-        if self.denoiser_enabled and self.runtime.denoiser.backend_name != "passthrough":
+        if (
+            self.denoiser_enabled
+            and self.denoise_mode == "chunk"
+            and self.runtime.denoiser.backend_name != "passthrough"
+        ):
             samples, denoise_ms = await asyncio.to_thread(
                 self.runtime.denoiser.process, samples, self.cfg.audio.input_sample_rate
             )
@@ -355,9 +397,10 @@ class VoiceSession:
         async def _run_partial() -> None:
             try:
                 lang = None if self.language_mode in (LanguageMode.AUTO, LanguageMode.HINGLISH) else self.language_mode.value
-                # Prefer fast hinglish-swift for live partials when available so UI updates smoothly
+                # Only use hinglish-swift for live partials when explicitly in Hinglish mode;
+                # in English/auto mode, keep the active profile so partials & Smart Turn stay accurate.
                 partial_profile = self.stt_profile
-                if "hinglish-swift" in self.runtime.cfg.stt.profiles:
+                if self.language_mode == LanguageMode.HINGLISH and "hinglish-swift" in self.runtime.cfg.stt.profiles:
                     swift_info = self.runtime.stt.get("hinglish-swift").info()
                     if swift_info.get("downloaded"):
                         partial_profile = "hinglish-swift"
@@ -425,16 +468,33 @@ class VoiceSession:
         self._reset_utterance()
         await self._emit("turn.complete", {"turn_id": turn_id, **turn_meta})
 
+        # Optional whole-utterance denoising avoids 32ms chunk-boundary artifacts before Whisper.
+        stt_audio = audio_all
+        if (
+            self.denoiser_enabled
+            and self.denoise_mode == "utterance"
+            and self.runtime.denoiser.backend_name != "passthrough"
+        ):
+            stt_audio, denoise_ms = await asyncio.to_thread(
+                self.runtime.denoiser.process, stt_audio, self.cfg.audio.input_sample_rate
+            )
+            if denoise_ms > 0:
+                self.runtime.metrics.record_denoiser(denoise_ms)
+
         # Boost quiet/distant speech via gentle AGC only after VAD confirmed speech.
-        boosted_audio = normalize_speech_rms(audio_all)
+        boosted_audio = normalize_speech_rms(stt_audio)
         lang = None if self.language_mode in (LanguageMode.AUTO, LanguageMode.HINGLISH) else self.language_mode.value
         engine = self.runtime.stt.get(self.stt_profile)
         result = await asyncio.to_thread(
-            engine.transcribe,
+            _call_transcribe,
+            engine,
             boosted_audio,
             lang,
             self.initial_prompt,
             self.cfg.stt.beam_size_final,
+            self.word_timestamps,
+            self.hotwords,
+            self.refine_transcript,
         )
         self.runtime.metrics.record_stt(result.inference_ms)
         # Drop Whisper silence/noise hallucinations before sending to the client/agent.
